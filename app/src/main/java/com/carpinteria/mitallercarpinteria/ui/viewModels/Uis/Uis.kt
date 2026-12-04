@@ -75,5 +75,6 @@ data class WizardTrabajoUiState(
     val errorTitulo: String? = null,
     val errorCliente: String? = null,
     val errorTelefono: String? = null,
-    val guardando: Boolean = false
+    val guardando: Boolean = false,
+    val errorGuardado: String? = null
 )

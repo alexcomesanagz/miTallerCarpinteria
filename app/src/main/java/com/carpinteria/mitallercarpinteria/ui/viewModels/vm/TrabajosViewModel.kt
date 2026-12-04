@@ -81,7 +81,9 @@ class TrabajosViewModel : ViewModel() {
                     )
                 }
             },
-            onError = {}
+            onError = {
+                android.util.Log.e("TRABAJOS_VM", "Error al cargar los encargos")
+            }
         )
     }
 
@@ -178,5 +180,9 @@ class TrabajosViewModel : ViewModel() {
 
     fun limpiarAvisoEliminacion() {
         _uiState.update { it.copy(avisoEliminacion = null) }
+    }
+
+    fun refrescarClientes() {
+        cargarClientes()
     }
 }

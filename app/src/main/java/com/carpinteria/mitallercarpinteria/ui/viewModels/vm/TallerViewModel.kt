@@ -74,7 +74,9 @@ class TallerViewModel(application: Application) : AndroidViewModel(application) 
                     it.copy(encargos = listaEncargos)
                 }
             },
-            onError = {}
+            onError = {
+                Log.e("TALLER_VM", "Error al cargar los encargos")
+            }
         )
     }
 
@@ -185,5 +187,9 @@ class TallerViewModel(application: Application) : AndroidViewModel(application) 
                 clientes = current.clientes.filter { it.id != idCliente }
             )
         }
+    }
+
+    fun refrescarDatos() {
+        cargarDatosTaller()
     }
 }

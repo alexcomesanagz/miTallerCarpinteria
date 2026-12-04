@@ -137,7 +137,8 @@ class WizardTrabajoViewModel : ViewModel() {
             it.copy(
                 formulario = it.formulario.copy(
                     rutasImagenes = it.formulario.rutasImagenes + nuevasRutas
-                )
+                ),
+                errorGuardado = null
             )
         }
     }
@@ -147,9 +148,14 @@ class WizardTrabajoViewModel : ViewModel() {
             it.copy(
                 formulario = it.formulario.copy(
                     rutasImagenes = it.formulario.rutasImagenes.filterIndexed { i, _ -> i != index }
-                )
+                ),
+                errorGuardado = null
             )
         }
+    }
+
+    fun limpiarErrorGuardado() {
+        _uiState.update { it.copy(errorGuardado = null) }
     }
 
     // --- NAVEGACIÓN ENTRE PASOS ---
@@ -158,7 +164,7 @@ class WizardTrabajoViewModel : ViewModel() {
         if (pasoActual <= 1) {
             onSalirWizard()
         } else {
-            _uiState.update { it.copy(pasoActual = pasoActual - 1) }
+            _uiState.update { it.copy(pasoActual = pasoActual - 1, errorGuardado = null) }
         }
     }
 
@@ -167,9 +173,15 @@ class WizardTrabajoViewModel : ViewModel() {
         when (actual.pasoActual) {
             1 -> {
                 val form = actual.formulario
+                val telefonoLimpio = normalizarTelefonoEspana(form.telefonoCliente)
                 val errTitulo = if (form.tituloProyecto.isBlank()) "Escriba un título para continuar" else null
                 val errCliente = if (form.nombreCliente.isBlank()) "Escriba el nombre del cliente" else null
-                val errTelefono = if (form.telefonoCliente.isBlank()) "Escriba un teléfono de contacto" else null
+                val errTelefono = when {
+                    form.telefonoCliente.isBlank() -> "Escriba un teléfono de contacto"
+                    !Regex("^[6789]\\d{8}$").matches(telefonoLimpio) ->
+                        "Teléfono no válido (9 dígitos empezando por 6, 7, 8 o 9)"
+                    else -> null
+                }
 
                 if (errTitulo != null || errCliente != null || errTelefono != null) {
                     _uiState.update {
@@ -181,13 +193,31 @@ class WizardTrabajoViewModel : ViewModel() {
                     }
                     return
                 }
-                _uiState.update { it.copy(pasoActual = 2) }
+                _uiState.update {
+                    it.copy(
+                        pasoActual = 2,
+                        formulario = it.formulario.copy(telefonoCliente = telefonoLimpio)
+                    )
+                }
             }
 
-            2 -> _uiState.update { it.copy(pasoActual = 3) }
+            2 -> _uiState.update { it.copy(pasoActual = 3, errorGuardado = null) }
 
             3 -> guardarEnBaseDeDatos(onGuardadoExitoso)
         }
+    }
+
+    private fun normalizarTelefonoEspana(telefonoRaw: String): String {
+        var limpio = telefonoRaw.trim()
+            .replace(" ", "")
+            .replace("-", "")
+            .replace(".", "")
+        if (limpio.startsWith("+34")) {
+            limpio = limpio.substring(3)
+        } else if (limpio.startsWith("0034")) {
+            limpio = limpio.substring(4)
+        }
+        return limpio
     }
 
     private fun guardarEnBaseDeDatos(onGuardadoExitoso: () -> Unit) {
@@ -196,15 +226,21 @@ class WizardTrabajoViewModel : ViewModel() {
 
         val form = _uiState.value.formulario
         viewModelScope.launch {
-            _uiState.update { it.copy(guardando = true) }
+            _uiState.update { it.copy(guardando = true, errorGuardado = null) }
             repositorio.guardarTrabajoCompleto(
                 formulario = form,
                 onSuccess = {
-                    _uiState.update { it.copy(guardando = false) }
+                    _uiState.update { it.copy(guardando = false, errorGuardado = null) }
+                    guardadoEnCurso = false
                     onGuardadoExitoso()
                 },
                 onError = {
-                    _uiState.update { it.copy(guardando = false) }
+                    _uiState.update {
+                        it.copy(
+                            guardando = false,
+                            errorGuardado = "No se pudo guardar el trabajo. Compruebe la conexión con el servidor."
+                        )
+                    }
                     guardadoEnCurso = false
                 }
             )
