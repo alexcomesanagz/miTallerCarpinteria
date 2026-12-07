@@ -14,17 +14,23 @@ import kotlinx.coroutines.launch
 
 class WizardTrabajoViewModel : ViewModel() {
 
+    // Estado del asistente: paso actual, formulario, validaciones y guardado.
     private val _uiState = MutableStateFlow(WizardTrabajoUiState())
+    // La pantalla observa este estado y vuelve a dibujarse cuando cambia.
     val uiState: StateFlow<WizardTrabajoUiState> = _uiState.asStateFlow()
 
+    // Repositorio que guarda y consulta los datos del trabajo.
     private val repositorio = TallerRepoGeneral.repo
 
+    // Evitan iniciar dos guardados a la vez y reiniciar una sesión ya preparada.
     private var guardadoEnCurso = false
     private var sesionInicializada = false
     private var idClienteInicializado: Long? = null
 
+    // Prepara un formulario nuevo o carga los datos de un cliente que se va a editar.
     fun inicializar(clienteInicial: ClienteDTO?, forzarReinicio: Boolean = false) {
         val nuevoId = clienteInicial?.id
+        // Si esta misma sesión ya está preparada, conserva lo que el usuario haya escrito.
         if (!forzarReinicio && sesionInicializada && idClienteInicializado == nuevoId) {
             return
         }
@@ -42,6 +48,7 @@ class WizardTrabajoViewModel : ViewModel() {
         if (clienteInicial != null) {
             repositorio.obtenerEncargos(
                 onSuccess = { encargos ->
+                    // Busca el encargo del cliente y rellena con él los campos de edición.
                     val encargo = encargos.find { it.clienteId == clienteInicial.id }
                     _uiState.update { actual ->
                         actual.copy(
@@ -58,6 +65,7 @@ class WizardTrabajoViewModel : ViewModel() {
                     }
 
                     if (encargo != null) {
+                        // Las fotos se cargan aparte porque pertenecen al encargo.
                         repositorio.obtenerFotosEncargo(
                             idEncargo = encargo.id,
                             onSuccess = { fotos ->
@@ -78,6 +86,7 @@ class WizardTrabajoViewModel : ViewModel() {
     }
 
     // --- PASO 1: CLIENTE Y DATOS PRINCIPALES ---
+    // Actualiza el título y borra su error de validación anterior.
     fun onTituloChange(nuevoTitulo: String) {
         _uiState.update {
             it.copy(
@@ -87,6 +96,7 @@ class WizardTrabajoViewModel : ViewModel() {
         }
     }
 
+    // Actualiza el nombre y borra su error de validación anterior.
     fun onClienteChange(nuevoNombre: String) {
         _uiState.update {
             it.copy(
@@ -96,6 +106,7 @@ class WizardTrabajoViewModel : ViewModel() {
         }
     }
 
+    // Actualiza el teléfono y borra su error de validación anterior.
     fun onTelefonoChange(nuevoTelefono: String) {
         _uiState.update {
             it.copy(
@@ -118,12 +129,14 @@ class WizardTrabajoViewModel : ViewModel() {
     }
 
     // --- PASO 2: DETALLES (MEDICIONES Y MATERIALES) ---
+    // Guarda en el estado las mediciones introducidas en el segundo paso.
     fun onMedicionesChange(nuevasMediciones: String) {
         _uiState.update {
             it.copy(formulario = it.formulario.copy(mediciones = nuevasMediciones))
         }
     }
 
+    // Guarda en el estado los materiales introducidos en el segundo paso.
     fun onMaterialesChange(nuevosMateriales: String) {
         _uiState.update {
             it.copy(formulario = it.formulario.copy(materialesTexto = nuevosMateriales))
@@ -131,6 +144,7 @@ class WizardTrabajoViewModel : ViewModel() {
     }
 
     // --- PASO 3: FOTOGRAFÍAS (RUTAS) ---
+    // Añade las nuevas rutas al formulario; ignora una lista vacía.
     fun agregarRutasFotos(nuevasRutas: List<String>) {
         if (nuevasRutas.isEmpty()) return
         _uiState.update {
@@ -143,6 +157,7 @@ class WizardTrabajoViewModel : ViewModel() {
         }
     }
 
+    // Quita del formulario la foto que ocupa la posición indicada.
     fun eliminarFotoEnIndice(index: Int) {
         _uiState.update {
             it.copy(
@@ -154,11 +169,13 @@ class WizardTrabajoViewModel : ViewModel() {
         }
     }
 
+    // Oculta el mensaje de error del último intento de guardado.
     fun limpiarErrorGuardado() {
         _uiState.update { it.copy(errorGuardado = null) }
     }
 
     // --- NAVEGACIÓN ENTRE PASOS ---
+    // Vuelve al paso anterior o sale del asistente si ya está en el primero.
     fun retrocederPaso(onSalirWizard: () -> Unit) {
         val pasoActual = _uiState.value.pasoActual
         if (pasoActual <= 1) {
@@ -168,10 +185,12 @@ class WizardTrabajoViewModel : ViewModel() {
         }
     }
 
+    // Valida el primer paso, avanza por el formulario y guarda al llegar al último.
     fun avanzarPasoOGuardar(onGuardadoExitoso: () -> Unit) {
         val actual = _uiState.value
         when (actual.pasoActual) {
             1 -> {
+                // Comprueba título, nombre y formato de teléfono antes de avanzar.
                 val form = actual.formulario
                 val telefonoLimpio = normalizarTelefonoEspana(form.telefonoCliente)
                 val errTitulo = if (form.tituloProyecto.isBlank()) "Escriba un título para continuar" else null
@@ -207,6 +226,7 @@ class WizardTrabajoViewModel : ViewModel() {
         }
     }
 
+    // Quita separadores y prefijos españoles para validar un teléfono de nueve dígitos.
     private fun normalizarTelefonoEspana(telefonoRaw: String): String {
         var limpio = telefonoRaw.trim()
             .replace(" ", "")
@@ -220,6 +240,7 @@ class WizardTrabajoViewModel : ViewModel() {
         return limpio
     }
 
+    // Evita duplicados, muestra el indicador de carga y entrega el resultado del guardado.
     private fun guardarEnBaseDeDatos(onGuardadoExitoso: () -> Unit) {
         if (guardadoEnCurso || _uiState.value.guardando) return
         guardadoEnCurso = true

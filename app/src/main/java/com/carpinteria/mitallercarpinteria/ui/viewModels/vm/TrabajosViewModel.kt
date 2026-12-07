@@ -15,16 +15,22 @@ import kotlinx.coroutines.launch
 
 class TrabajosViewModel : ViewModel() {
 
+    // Estado de la lista: datos, búsqueda, modo y eliminación.
     private val _uiState = MutableStateFlow(TrabajosUiState())
+    // Estado de solo lectura que consume la pantalla.
     val uiState: StateFlow<TrabajosUiState> = _uiState.asStateFlow()
 
+    // Repositorio para cargar datos y eliminar clientes.
     private val repositorio = TallerRepoGeneral.repo
+    // Orden de actividad recibido desde la pantalla principal.
     private var actividadExterna: Map<Long, Long> = emptyMap()
 
     init {
+        // Carga los clientes y encargos al crear este ViewModel.
         cargarClientes()
     }
 
+    // Aplica el orden de actividad y vuelve a calcular los resultados de búsqueda.
     fun aplicarOrdenActividad(mapaActividad: Map<Long, Long>) {
         actividadExterna = mapaActividad
         _uiState.update { current ->
@@ -40,12 +46,14 @@ class TrabajosViewModel : ViewModel() {
         }
     }
 
+    // Marca un cliente como reciente asignándole el siguiente puntaje de actividad.
     fun registrarActividadCliente(idCliente: Long?) {
         if (idCliente == null) return
         val siguientePuntaje = (actividadExterna.values.maxOrNull() ?: 0L) + 1L
         aplicarOrdenActividad(actividadExterna + (idCliente to siguientePuntaje))
     }
 
+    // Carga clientes y encargos; cada resultado actualiza la lista y sus filtros.
     fun cargarClientes() {
         _uiState.update { it.copy(isLoading = true) }
         repositorio.obtenerClientes(
@@ -87,10 +95,12 @@ class TrabajosViewModel : ViewModel() {
         )
     }
 
+    // Guarda el modo elegido para mostrar las acciones de la lista.
     fun establecerModo(modo: ModoTarjetaTrabajo) {
         _uiState.update { it.copy(modoActual = modo) }
     }
 
+    // Actualiza el texto de búsqueda y filtra de nuevo la lista.
     fun onBuscarChange(texto: String) {
         _uiState.update { currentState ->
             currentState.copy(
@@ -104,10 +114,12 @@ class TrabajosViewModel : ViewModel() {
         }
     }
 
+    // Borra el texto de búsqueda y restaura todos los clientes.
     fun limpiarBusqueda() {
         onBuscarChange("")
     }
 
+    // Busca por nombre del cliente, título del trabajo o estado del encargo.
     private fun filtrarClientes(
         clientes: List<ClienteDTO>,
         encargos: List<EncargoDTO>,
@@ -131,6 +143,7 @@ class TrabajosViewModel : ViewModel() {
         }
     }
 
+    // Coloca primero los clientes más consultados y mantiene el orden original si empatan.
     private fun ordenarClientesPorActividad(
         clientes: List<ClienteDTO>,
         mapaActividad: Map<Long, Long>
@@ -145,12 +158,15 @@ class TrabajosViewModel : ViewModel() {
         ).map { it.first }
     }
 
+    // Guarda qué cliente está seleccionado para confirmar o cancelar su eliminación.
     fun seleccionarClienteParaEliminar(cliente: ClienteDTO?) {
         _uiState.update { it.copy(clienteAEliminar = cliente) }
     }
 
+    // Pide al repositorio borrar el cliente y actualiza la lista según el resultado.
     fun confirmarEliminacion(cliente: ClienteDTO) {
         val idCliente = cliente.id ?: return
+        // Prepara el texto del aviso usando el título, el nombre o un valor genérico.
         val nombreTrabajo = cliente.titulosEncargos?.firstOrNull()?.takeIf { it.isNotBlank() }
             ?: cliente.nombre
             ?: "Trabajo"
@@ -159,6 +175,7 @@ class TrabajosViewModel : ViewModel() {
             repositorio.eliminarCliente(
                 idCliente = idCliente,
                 onSuccess = {
+                    // Si se elimina, también lo quita del orden y de ambas listas visibles.
                     actividadExterna = actividadExterna - idCliente
                     _uiState.update { currentState ->
                         val nuevaListaClientes = currentState.clientes.filter { it.id != idCliente }
@@ -178,10 +195,12 @@ class TrabajosViewModel : ViewModel() {
         }
     }
 
+    // Oculta el aviso mostrado tras la eliminación.
     fun limpiarAvisoEliminacion() {
         _uiState.update { it.copy(avisoEliminacion = null) }
     }
 
+    // Vuelve a solicitar los clientes y encargos al repositorio.
     fun refrescarClientes() {
         cargarClientes()
     }

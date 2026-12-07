@@ -3,10 +3,11 @@ package com.carpinteria.mitallercarpinteria.data.repositorio.objetosRepo
 import com.carpinteria.mitallercarpinteria.data.api.repostiorio.retrofit.RetrofitClient
 import com.carpinteria.mitallercarpinteria.data.repositorio.reposRetrofit.TallerRepoRemoto
 
+// Punto central desde el que los ViewModels obtienen la implementación del repositorio.
 object TallerRepoGeneral {
-    // Usa temporalmente el repositorio local para pruebas offline
+    // Alternativa con datos de prueba en memoria para trabajar sin el backend.
     //val repo = TallerRepoLocal()
 
-    // Expone el repositorio remoto para ser consumida en los ViewModels
+    // Implementación activa: usa Retrofit para comunicarse con el backend.
     val repo = TallerRepoRemoto(RetrofitClient.apiService)
 }

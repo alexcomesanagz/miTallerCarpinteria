@@ -13,13 +13,18 @@ import kotlinx.coroutines.launch
 
 class DetalleTrabajoViewModel : ViewModel() {
 
+    // Estado que contiene los datos mostrados en la pantalla de detalle.
     private val _uiState = MutableStateFlow(DetalleTrabajoUiState())
+    // La pantalla puede observar el estado, pero solo este ViewModel lo modifica.
     val uiState: StateFlow<DetalleTrabajoUiState> = _uiState.asStateFlow()
 
+    // Repositorio desde el que se consultan y guardan clientes y encargos.
     private val repositorio = TallerRepoGeneral.repo
 
+    // Carga el encargo y las fotos que pertenecen al cliente seleccionado.
     fun cargarDetalle(cliente: ClienteDTO?) {
         if (cliente == null) return
+        // Muestra primero los datos básicos del cliente y activa el indicador de carga.
         _uiState.update {
             it.copy(
                 cliente = cliente,
@@ -30,7 +35,9 @@ class DetalleTrabajoViewModel : ViewModel() {
 
         repositorio.obtenerEncargos(
             onSuccess = { encargos ->
+                // Busca el encargo asociado a este cliente.
                 val encargo = encargos.find { it.clienteId == cliente.id }
+                // Separa mediciones y materiales por coma o salto de línea para mostrarlos como listas.
                 val listaMediciones = encargo?.mediciones
                     ?.split("\n", ",")
                     ?.map { it.trim() }
@@ -56,6 +63,7 @@ class DetalleTrabajoViewModel : ViewModel() {
                 }
 
                 if (encargo != null) {
+                    // Las fotos se consultan por separado usando el ID del encargo.
                     repositorio.obtenerFotosEncargo(
                         idEncargo = encargo.id,
                         onSuccess = { fotos ->
@@ -74,13 +82,16 @@ class DetalleTrabajoViewModel : ViewModel() {
         )
     }
 
+    // Actualiza el estado visible y guarda el trabajo completo con el nuevo estado.
     fun cambiarEstadoTrabajo(nuevoEstado: String) {
+        // La interfaz refleja el cambio de inmediato mientras se prepara el guardado.
         _uiState.update { it.copy(estadoTrabajo = nuevoEstado) }
         viewModelScope.launch {
             val actual = _uiState.value
             val cliente = actual.cliente ?: return@launch
             repositorio.obtenerEncargos(
                 onSuccess = { encargos ->
+                    // Recupera el encargo actual para conservar su título si el estado no lo tiene.
                     val encargoActual = encargos.find { it.clienteId == cliente.id }
                     repositorio.guardarTrabajoCompleto(
                         formulario = com.carpinteria.mitallercarpinteria.ui.viewModels.Uis.EstadoFormularioTrabajo(

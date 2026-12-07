@@ -14,12 +14,14 @@ import retrofit2.Response
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+// Implementa las operaciones del taller enviando solicitudes HTTP mediante Retrofit.
 class TallerRepoRemoto(private val apiService: TallerApiService) : IRepoTaller {
 
     companion object {
         private const val TAG = "TALLER_REMOTO"
     }
 
+    // Solicita los clientes y entrega la lista o el error mediante callbacks.
     override fun obtenerClientes(
         onSuccess: (List<ClienteDTO>) -> Unit,
         onError: () -> Unit
@@ -44,6 +46,7 @@ class TallerRepoRemoto(private val apiService: TallerApiService) : IRepoTaller {
         })
     }
 
+    // Solicita los encargos al backend y comunica el resultado mediante callbacks.
     override fun obtenerEncargos(
         onSuccess: (List<EncargoDTO>) -> Unit,
         onError: () -> Unit
@@ -68,6 +71,7 @@ class TallerRepoRemoto(private val apiService: TallerApiService) : IRepoTaller {
         })
     }
 
+    // El backend devuelve rutas; aquí se convierten al formato FotoEncargoDTO de la app.
     override fun obtenerFotosEncargo(
         idEncargo: Long,
         onSuccess: (List<FotoEncargoDTO>) -> Unit,
@@ -102,11 +106,13 @@ class TallerRepoRemoto(private val apiService: TallerApiService) : IRepoTaller {
         })
     }
 
+    // Guarda primero al cliente y después crea o actualiza su encargo con sus fotos.
     override fun guardarTrabajoCompleto(
         formulario: EstadoFormularioTrabajo,
         onSuccess: (EncargoDTO) -> Unit,
         onError: () -> Unit
     ) {
+        // Un ID válido significa que se actualiza un cliente existente; sin ID, se crea.
         val esEdicionCliente = formulario.idCliente != null && formulario.idCliente > 0L
         val clientePayload = ClienteDTO(
             id = if (esEdicionCliente) formulario.idCliente else 0L,
@@ -132,6 +138,7 @@ class TallerRepoRemoto(private val apiService: TallerApiService) : IRepoTaller {
                     return
                 }
 
+                // Busca si el cliente ya tiene encargo para decidir entre POST y PUT.
                 apiService.obtenerEncargosCall().enqueue(object : Callback<List<EncargoDTO>> {
                     override fun onResponse(
                         call: Call<List<EncargoDTO>>,
@@ -143,9 +150,11 @@ class TallerRepoRemoto(private val apiService: TallerApiService) : IRepoTaller {
                             null
                         }
 
+                        // Limpia la fecha y conserva la anterior si el formulario la deja vacía.
                         val fechaEntregaLimpia = normalizarFechaIso(formulario.fechaEntregaEstimada)
                             ?: encargoExistente?.fechaEntregaEstimada
 
+                        // Elimina rutas vacías y duplicadas antes de enviarlas.
                         val rutasLimpias = formulario.rutasImagenes
                             .map { it.trim() }
                             .filter { it.isNotEmpty() }
@@ -207,6 +216,7 @@ class TallerRepoRemoto(private val apiService: TallerApiService) : IRepoTaller {
         })
     }
 
+    // Guarda una lista de rutas de fotos; si está vacía, termina correctamente sin petición.
     override fun guardarFotosEncargo(
         idEncargo: Long,
         rutasFotos: List<String>,
@@ -250,6 +260,7 @@ class TallerRepoRemoto(private val apiService: TallerApiService) : IRepoTaller {
             })
     }
 
+    // Solicita al backend eliminar el cliente y comunica si la operación terminó bien.
     override fun eliminarCliente(
         idCliente: Long,
         onSuccess: () -> Unit,
@@ -276,6 +287,7 @@ class TallerRepoRemoto(private val apiService: TallerApiService) : IRepoTaller {
             })
     }
 
+    // Devuelve la fecha en formato ISO o null si está vacía o no tiene un formato válido.
     private fun normalizarFechaIso(fechaRaw: String): String? {
         val limpia = fechaRaw.trim()
         if (limpia.isEmpty()) return null

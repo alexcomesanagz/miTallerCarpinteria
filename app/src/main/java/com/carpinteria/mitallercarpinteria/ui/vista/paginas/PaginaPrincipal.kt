@@ -41,6 +41,7 @@ fun PaginaPrincipal(
     onClienteClick: (Any) -> Unit = {},
     onHerramientaClick: (String) -> Unit = {}
 ) {
+    // Recoge los cambios del ViewModel para que la pantalla se actualice con el nuevo estado.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     PaginaPrincipalContent(
@@ -55,6 +56,8 @@ fun PaginaPrincipal(
     )
 }
 
+// Dibuja la pantalla con el estado y las acciones recibidas;
+// también permite crear una preview sin ViewModel.
 @Composable
 fun PaginaPrincipalContent(
     uiState: TallerUiState,
@@ -101,7 +104,7 @@ fun PaginaPrincipalContent(
                         }
                     )
 
-                    // Muestra los primeros 3 proyectos usando el componente ListaTarjetasProyecto
+                    // Limita la sección de proyectos a los tres primeros clientes disponibles.
                     val proyectosRecientes = uiState.clientes.take(3)
                     ListaTarjetasTrabajo(
                         clientes = proyectosRecientes,
@@ -140,6 +143,7 @@ fun PaginaPrincipalContent(
             }
         }
 
+        // El aviso se muestra solo si el estado contiene uno.
         val avisoActual = uiState.avisoEncargo
         AvisoFeedbackEncargo(
             visible = avisoActual != null,

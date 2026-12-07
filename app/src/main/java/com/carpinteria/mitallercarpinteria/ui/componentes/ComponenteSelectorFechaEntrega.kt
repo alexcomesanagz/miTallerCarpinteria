@@ -20,7 +20,14 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Muestra un selector de fecha y devuelve la fecha elegida en formato yyyy-MM-dd.
+ * @param fechaEntrega fecha seleccionada actualmente
+ * @param onFechaSeleccionada acción que recibe la fecha confirmada
+ * @param modifier modificador visual opcional
+ * @param etiqueta texto que aparece encima de la fecha
+ * @param fechaCreacion fecha mínima permitida para la entrega
+ */
 @Composable
 fun SelectorFechaEntrega(
     fechaEntrega: String,
@@ -29,9 +36,12 @@ fun SelectorFechaEntrega(
     etiqueta: String = "FECHA DE ENTREGA ESTIMADA",
     fechaCreacion: String = ""
 ) {
+    // Controla si el diálogo del calendario está abierto.
     var mostrarDatePicker by remember { mutableStateOf(false) }
+    // La app guarda y envía estas fechas con el formato año-mes-día.
     val formatter = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd") }
 
+    // Usa la fecha de creación como límite; si falta o no es válida, utiliza hoy.
     val fechaMinima = remember(fechaCreacion) {
         try {
             if (fechaCreacion.isNotBlank()) LocalDate.parse(fechaCreacion, formatter)
@@ -41,10 +51,12 @@ fun SelectorFechaEntrega(
         }
     }
 
+    // DatePicker trabaja con milisegundos, por eso se convierte la fecha mínima.
     val millisMinimos = remember(fechaMinima) {
         fechaMinima.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     }
 
+    // Selecciona la fecha existente o la mínima y evita iniciar antes del límite.
     val millisIniciales = remember(fechaEntrega, millisMinimos) {
         try {
             if (fechaEntrega.isNotBlank()) {
@@ -59,6 +71,7 @@ fun SelectorFechaEntrega(
         }
     }
 
+    // Al tocar el campo, se abre el calendario.
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -111,6 +124,7 @@ fun SelectorFechaEntrega(
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = millisIniciales,
             selectableDates = object : SelectableDates {
+                // No permite elegir una fecha anterior a la fecha mínima.
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                     return utcTimeMillis >= millisMinimos
                 }
@@ -126,6 +140,7 @@ fun SelectorFechaEntrega(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        // Convierte la selección del calendario y se la devuelve al formulario.
                         datePickerState.selectedDateMillis?.let { millis ->
                             if (millis >= millisMinimos) {
                                 val fechaElegida = Instant.ofEpochMilli(millis)

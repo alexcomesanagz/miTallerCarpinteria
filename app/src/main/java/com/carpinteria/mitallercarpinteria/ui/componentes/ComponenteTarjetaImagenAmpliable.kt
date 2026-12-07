@@ -25,16 +25,25 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.carpinteria.mitallercarpinteria.ui.theme.*
 
+/**
+ * Muestra una fotografía del trabajo y permite abrirla ampliada al tocarla.
+ * @param rutaGaleria ruta de la imagen; puede estar vacía o no existir
+ * @param descripcion texto descriptivo para accesibilidad
+ * @param imagenErrorResId imagen que se muestra mientras carga o si no se puede cargar
+ * @param onAmpliarClick acción que abre la imagen ampliada
+ * @param modifier modificador visual opcional
+ */
 @Composable
 fun TarjetaImagenAmpliable(
     rutaGaleria: String?,
     descripcion: String = "Fotografía del trabajo",
-    @DrawableRes imagenErrorResId: Int = android.R.drawable.ic_menu_report_image, //vUsa un icono de sistema de error para distinguirlo
-    onAmpliarClick: () -> Unit = {}, // Aquí se pasara la navegación en el futuro
+    @DrawableRes imagenErrorResId: Int = android.R.drawable.ic_menu_report_image, //Usa un icono de sistema de error para distinguirlo
+    onAmpliarClick: () -> Unit = {}, // Se pasa la navegación
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
 
+    // Prepara la solicitud de Coil y usa la imagen alternativa si la ruta no sirve.
     val modeloImagen = remember(rutaGaleria) {
         ImageRequest.Builder(context)
             .data(rutaGaleria.takeIf { !it.isNullOrBlank() })
@@ -50,14 +59,15 @@ fun TarjetaImagenAmpliable(
             .height(180.dp)
             .clip(RoundedCornerShape(14.dp))
             .border(2.5.dp, CardBorder, RoundedCornerShape(14.dp))
-            .clickable { onAmpliarClick() } // Lanza la acción de ir a la otra página
+            .clickable { onAmpliarClick() } // Al tocar la tarjeta se ejecuta la acción de ampliar.
     ) {
+        // Coil carga la imagen y muestra placeholder, error o fallback cuando corresponda.
         AsyncImage(
             model = modeloImagen,
             contentDescription = descripcion,
             error = painterResource(id = imagenErrorResId),
             fallback = painterResource(id = imagenErrorResId),
-            // Añadimos un color de fondo temporal o placeholder para que nunca se quede en blanco
+            // Añade un color de fondo temporal o placeholder para que nunca se quede en blanco
             placeholder = painterResource(id = imagenErrorResId),
             modifier = Modifier
                 .fillMaxSize()
@@ -65,9 +75,9 @@ fun TarjetaImagenAmpliable(
             contentScale = ContentScale.Crop
         )
 
-        // Botón ampliar infeior derecho
+        // Botón superior derecho que ofrece otra forma de abrir la imagen ampliada.
         Surface(
-            onClick = onAmpliarClick, // Lanza la acción aquí también
+            onClick = onAmpliarClick,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(10.dp),
@@ -96,7 +106,7 @@ fun TarjetaImagenAmpliable(
     }
 }
 
-// 1. Preview para cuando no hay ruta (fuerza el estado de error por defecto)
+// Preview para cuando no hay ruta (fuerza el estado de error por defecto)
 @Preview(showBackground = true, backgroundColor = 0xFFFFF8E8, name = "Sin imagen (Error)")
 @Composable
 fun TarjetaImagenAmpliableSinRutaPreview() {

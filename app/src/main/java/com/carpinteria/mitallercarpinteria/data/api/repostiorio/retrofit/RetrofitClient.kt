@@ -9,12 +9,12 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
-    // 10.0.2.2 redirige al localhost del ordenador anfitrión en el emulador de Android
-    //
-    // https://enlarge-jim-establish-options.trycloudflare.com
-    // la url actual cambia si se reinicia el dispostivo mediante cloudflare
-    private const val BASE_URL = "https://enlarge-jim-establish-options.trycloudflare.com"
+    //"http://10.0.2.2:8080/"
+    // Dirección del backend en la red actual; puede cambiar al conectarse a otra Wi-Fi.
+    // Es la raíz del servidor: TallerApiService añade las rutas api/clientes y api/encargos.
+    private const val BASE_URL = "http://192.168.1.132:8080/"
 
+    // Registra en Logcat la URL y el código HTTP de cada petición y respuesta.
     private val logInterceptor = Interceptor { chain ->
         val request = chain.request()
         Log.d("OKHTTP_TALLER", "Enviando ${request.method} ${request.url}")
@@ -23,12 +23,14 @@ object RetrofitClient {
         response
     }
 
+    // Configura las peticiones HTTP y cuánto espera al conectar y recibir una respuesta.
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(logInterceptor)
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    // Crea Retrofit al usarlo por primera vez y prepara la conversión JSON con Gson.
     val apiService: TallerApiService by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
@@ -37,15 +39,4 @@ object RetrofitClient {
             .build()
             .create(TallerApiService::class.java)
     }
-
-    /*
-    val apiService: TallerApiService by lazy {
-        Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(TallerApiService::class.java)
-    }
-
-     */
 }

@@ -16,8 +16,13 @@ import androidx.navigation.compose.rememberNavController
 import com.carpinteria.mitallercarpinteria.ui.theme.MiTallerCarpinteriaTheme
 import com.carpinteria.mitallercarpinteria.ui.viewModels.vm.TallerViewModel
 import com.carpinteria.mitallercarpinteria.ui.vista.navigation.TallerNavGraph
-import com.carpinteria.mitallercarpinteria.ui.vista.paginas.PaginaPrincipal
+import com.carpinteria.mitallercarpinteria.ui.vista.paginas.PaginaPrincipalContent
+import com.carpinteria.mitallercarpinteria.ui.viewModels.Uis.TallerUiState
 
+/**
+ * Actividad de entrada de la aplicación.
+ * Prepara la interfaz con Compose y muestra el grafo de navegación.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,13 +42,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/*
-/
-/ LA PREVIEW NO FUNCIONA Y NO SE EL PQ
-/
-*/
 
-/*
 @Preview(showBackground = true, backgroundColor = 0xFFFFF8E8)
 @Composable
 fun MainActivityPreview() {
@@ -56,11 +55,10 @@ fun MainActivityPreview() {
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                // En vez de arrancar el NavHost en la preview, renderizamos
-                // directamente la PaginaPrincipal para ver el diseño final al instante.
-                PaginaPrincipal()
+                // Muestra el contenido con estado vacío, sin iniciar la navegación ni cargar datos del servidor.
+                PaginaPrincipalContent(uiState = TallerUiState())
             }
         }
     }
 }
-*/
+

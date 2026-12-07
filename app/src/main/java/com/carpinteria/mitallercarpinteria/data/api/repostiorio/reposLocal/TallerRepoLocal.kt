@@ -8,13 +8,16 @@ import com.carpinteria.mitallercarpinteria.ui.viewModels.Uis.EstadoFormularioTra
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+// Repositorio alternativo de pruebas: conserva datos de ejemplo en memoria, sin llamar al backend.
 class TallerRepoLocal : IRepoTaller {
+    // Clientes de ejemplo para probar las pantallas sin datos remotos.
     private val listaClientesFalsos = mutableListOf(
         ClienteDTO(id = 1L, nombre = "Carmen Ruiz", telefono = "600111222", titulosEncargos = listOf("Armario de roble")),
         ClienteDTO(id = 2L, nombre = "Manuel Ortega", telefono = "600333444", titulosEncargos = listOf("Mesa de comedor")),
         ClienteDTO(id = 3L, nombre = "Pilar Gómez", telefono = "600555666", titulosEncargos = listOf("Puerta de entrada"))
     )
 
+    // Encargos de ejemplo asociados a esos clientes.
     private val listaEncargosFalsos = mutableListOf(
         EncargoDTO(
             id = 1L,
@@ -29,6 +32,7 @@ class TallerRepoLocal : IRepoTaller {
         )
     )
 
+    // Asocia cada encargo con sus fotos de ejemplo.
     private val fotosPorEncargo = mutableMapOf<Long, MutableList<FotoEncargoDTO>>(
         1L to mutableListOf(
             FotoEncargoDTO(
@@ -39,6 +43,7 @@ class TallerRepoLocal : IRepoTaller {
         )
     )
 
+    // Devuelve los clientes de prueba; si no hay datos, notifica el error.
     override fun obtenerClientes(
         onSuccess: (List<ClienteDTO>) -> Unit,
         onError: () -> Unit
@@ -50,6 +55,7 @@ class TallerRepoLocal : IRepoTaller {
         }
     }
 
+    // Devuelve los encargos de prueba; si no hay datos, notifica el error.
     override fun obtenerEncargos(
         onSuccess: (List<EncargoDTO>) -> Unit,
         onError: () -> Unit
@@ -61,6 +67,7 @@ class TallerRepoLocal : IRepoTaller {
         }
     }
 
+    // Devuelve las fotos del encargo o una lista vacía si no tiene.
     override fun obtenerFotosEncargo(
         idEncargo: Long,
         onSuccess: (List<FotoEncargoDTO>) -> Unit,
@@ -75,6 +82,7 @@ class TallerRepoLocal : IRepoTaller {
         onError: () -> Unit
     ) {
         // 1. Crear o actualizar Cliente
+        // Si el formulario no trae ID, genera uno mayor que los ya existentes.
         val idCliente = formulario.idCliente ?: ((listaClientesFalsos.maxOfOrNull { it.id } ?: 0L) + 1L)
         val indiceCliente = listaClientesFalsos.indexOfFirst { it.id == idCliente }
 
@@ -97,6 +105,7 @@ class TallerRepoLocal : IRepoTaller {
         }
 
         // 2. Crear o actualizar Encargo
+        // Busca si ya existe un encargo para ese cliente y reutiliza su ID al editar.
         val indiceEncargo = listaEncargosFalsos.indexOfFirst { it.clienteId == idCliente }
         val idEncargo = if (indiceEncargo >= 0) {
             listaEncargosFalsos[indiceEncargo].id
@@ -115,6 +124,7 @@ class TallerRepoLocal : IRepoTaller {
             if (indiceEncargo >= 0) listaEncargosFalsos[indiceEncargo].fechaEntregaEstimada else null
         }
 
+        // Evita guardar una entrega anterior a la fecha de creación.
         val fechaEntregaValidada = if (fechaEntregaSolicitada != null && fechaCreacionFinal != null) {
             try {
                 val formatter = DateTimeFormatter.ISO_LOCAL_DATE
@@ -146,7 +156,7 @@ class TallerRepoLocal : IRepoTaller {
             listaEncargosFalsos.add(encargoGuardado)
         }
 
-        // 3. Guardar rutas de fotos asociadas al encargo
+        // 3. Guarda las rutas limpias y sin duplicados asociadas al encargo.
         val fotosLimpias = formulario.rutasImagenes
             .map { it.trim() }
             .filter { it.isNotEmpty() }
@@ -163,6 +173,7 @@ class TallerRepoLocal : IRepoTaller {
         onSuccess(encargoGuardado)
     }
 
+    // Sustituye la lista de fotos del encargo por las rutas recibidas.
     override fun guardarFotosEncargo(
         idEncargo: Long,
         rutasFotos: List<String>,
@@ -184,6 +195,7 @@ class TallerRepoLocal : IRepoTaller {
         onSuccess()
     }
 
+    // Elimina en memoria el cliente, sus encargos y las fotos asociadas.
     override fun eliminarCliente(
         idCliente: Long,
         onSuccess: () -> Unit,

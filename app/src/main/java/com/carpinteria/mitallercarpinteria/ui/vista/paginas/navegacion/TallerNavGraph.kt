@@ -25,6 +25,7 @@ import com.carpinteria.mitallercarpinteria.ui.vista.paginas.PaginaListaTrabajos
 import com.carpinteria.mitallercarpinteria.ui.vista.paginas.PaginaPrincipal
 import com.carpinteria.mitallercarpinteria.ui.vista.paginas.PaginaVisorFoto
 
+// Centraliza las rutas de navegación y cómo se construyen cuando llevan parámetros.
 object Routes {
     const val principal = "principal"
     const val lista = "lista/{modo}"
@@ -32,9 +33,11 @@ object Routes {
     const val wizard = "wizard?idProyecto={idProyecto}"
     const val visorFoto = "visorFoto?ruta={ruta}"
 
+    // Sin identificador abre el formulario para crear; con identificador, para editar.
     fun irAWizard(idProyecto: Long? = null): String =
         if (idProyecto != null) "wizard?idProyecto=$idProyecto" else "wizard"
 
+    // Codifica la ruta para pasarla de forma segura como argumento de navegación.
     fun irAVisorFoto(rutaFoto: String): String =
         "visorFoto?ruta=${Uri.encode(rutaFoto)}"
 }
@@ -42,6 +45,7 @@ object Routes {
 @Composable
 fun TallerNavGraph(navController: NavHostController, viewModel: TallerViewModel) {
 
+    // Observa el estado compartido y actualiza la interfaz respetando el ciclo de vida.
     val tallerUiState by viewModel.uiState.collectAsStateWithLifecycle()
     val actividadMapa by viewModel.actividadClientes.collectAsStateWithLifecycle()
 
@@ -51,11 +55,8 @@ fun TallerNavGraph(navController: NavHostController, viewModel: TallerViewModel)
         composable(Routes.principal) {
             val lifecycleOwner = LocalLifecycleOwner.current
 
-            LaunchedEffect(Unit) {
-                viewModel.cargarDatosTaller()
-            }
-
             DisposableEffect(lifecycleOwner) {
+                // Carga datos al mostrar o reanudar la pantalla; al salir limpia los avisos.
                 val observer = LifecycleEventObserver { _, event ->
                     when (event) {
                         Lifecycle.Event.ON_RESUME -> viewModel.cargarDatosTaller()
@@ -103,6 +104,7 @@ fun TallerNavGraph(navController: NavHostController, viewModel: TallerViewModel)
         ) { backStackEntry ->
             val modoString =
                 backStackEntry.arguments?.getString("modo") ?: ModoTarjetaTrabajo.COMPLETA.name
+            // Si la ruta trae un modo desconocido, se muestra la lista completa.
             val modoActual = try {
                 ModoTarjetaTrabajo.valueOf(modoString)
             } catch (_: IllegalArgumentException) {
@@ -110,20 +112,15 @@ fun TallerNavGraph(navController: NavHostController, viewModel: TallerViewModel)
             }
 
             val trabajosViewModel: TrabajosViewModel = viewModel()
-            val trabajosUiState by trabajosViewModel.uiState.collectAsStateWithLifecycle()
             val lifecycleOwner = LocalLifecycleOwner.current
 
-            LaunchedEffect(trabajosUiState.avisoEliminacion) {
-                if (trabajosUiState.avisoEliminacion != null) {
-                    viewModel.cargarDatosTaller()
-                }
-            }
-
+            // Aplica a la lista el orden de actividad de clientes mantenido por el ViewModel.
             LaunchedEffect(actividadMapa, trabajosViewModel) {
                 trabajosViewModel.aplicarOrdenActividad(actividadMapa)
             }
 
             DisposableEffect(lifecycleOwner) {
+                // Recarga los clientes al volver a la lista y limpia avisos al salir.
                 val observer = LifecycleEventObserver { _, event ->
                     when (event) {
                         Lifecycle.Event.ON_RESUME -> trabajosViewModel.cargarClientes()
@@ -223,6 +220,7 @@ fun TallerNavGraph(navController: NavHostController, viewModel: TallerViewModel)
             )
         ) { backStackEntry ->
             val idProyecto = backStackEntry.arguments?.getLong("idProyecto") ?: -1L
+            // El valor -1 identifica la creación; cualquier otro ID indica edición.
             val esEdicion = idProyecto != -1L
             val clienteInicial = if (esEdicion) {
                 tallerUiState.clientes.find { it.id == idProyecto }
@@ -267,6 +265,7 @@ fun TallerNavGraph(navController: NavHostController, viewModel: TallerViewModel)
             )
         ) { backStackEntry ->
             val rutaCodificada = backStackEntry.arguments?.getString("ruta").orEmpty()
+            // Recupera la ruta original que se codificó al navegar hasta esta pantalla.
             val rutaDecodificada = Uri.decode(rutaCodificada)
 
             PaginaVisorFoto(
